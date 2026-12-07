@@ -9,3 +9,6 @@ coveragereport/
 *.suo
 .DS_Store
 Thumbs.db
+.dotnet-home/
+*.db
+*.db-journal
