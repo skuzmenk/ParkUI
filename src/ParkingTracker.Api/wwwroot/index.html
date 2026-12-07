@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PARKUI — вхід</title><link rel="stylesheet" href="/css/app.css"><script>if(localStorage.getItem('parkui_theme')==='dark')document.documentElement.classList.add('dark');</script></head>
+<body>
+<div class="login"><div class="card">
+  <div class="login-head">
+    <div class="brand"><div class="logo">P</div><div><b>PARKUI</b><small>Smart Parking</small></div></div>
+    <div id="theme-slot"></div>
+  </div>
+  <form id="f"><label>Логін<input id="u" autocomplete="username" required></label>
+  <label>Пароль<input id="p" type="password" autocomplete="current-password" required></label>
+  <div class="err" id="e"></div><button class="btn primary block">Увійти</button></form>
+  <div class="demo small">
+    <button class="btn" data-l="driver" type="button">Водій</button><button class="btn" data-l="admin" type="button">Адміністратор</button><button class="btn" data-l="owner" type="button">Власник</button></div>
+  <p class="muted small">Демо-акаунти: driver/driver123, admin/admin123, owner/owner123</p>
+</div></div>
+<script src="/js/common.js"></script>
+<script>
+document.getElementById('theme-slot').innerHTML = themeToggleHtml();
+document.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { u.value = b.dataset.l; p.value = b.dataset.l + '123'; });
+f.onsubmit = async ev => {
+  ev.preventDefault(); e.textContent = '';
+  try {
+    const r = await api('/auth/login', { method: 'POST', body: { login: u.value, password: p.value } });
+    localStorage.setItem(TOKEN_KEY, r.token); location.href = HOME[r.role];
+  } catch (x) { e.textContent = x.message; }
+};
+</script></body></html>
