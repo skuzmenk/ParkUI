@@ -1,0 +1,11 @@
+bin/
+obj/
+TestResults/
+coveragereport/
+.vs/
+.vscode/
+.antigravity/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
