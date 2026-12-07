@@ -1,4 +1,4 @@
-namespace ParkingTracker;
+﻿namespace ParkingTracker;
 
 /// <summary>Паркомісце: статуси, бронювання та ручна зміна оператором (PLTSP-6, PLTSP-7).</summary>
 public class ParkingSpot
@@ -56,6 +56,26 @@ public class ParkingSpot
     public void ReleaseExpiredReservation()
     {
         if (Status == SpotStatus.Reserved)
+        {
+            Status = SpotStatus.Free;
+        }
+    }
+
+    /// <summary>Авто в'їхало на місце (QR на в'їзді або датчик): Вільне/Заброньоване → Зайняте.</summary>
+    public void Occupy()
+    {
+        if (Status is SpotStatus.Maintenance or SpotStatus.Occupied)
+        {
+            throw new ValidationException("Місце недоступне для паркування.");
+        }
+
+        Status = SpotStatus.Occupied;
+    }
+
+    /// <summary>Авто виїхало: Зайняте → Вільне.</summary>
+    public void Vacate()
+    {
+        if (Status == SpotStatus.Occupied)
         {
             Status = SpotStatus.Free;
         }
