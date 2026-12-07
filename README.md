@@ -1,79 +1,99 @@
-# ParkUITest — сервіс трекінгу паркувальних місць
+# ParkUI — Сервіс трекінгу паркувальних місць
 
-Навчальний проєкт (ЛР «Автоматизоване тестування ПЗ»): бізнес-логіка на C# з модульними, mock/stub та інтеграційними тестами.
+Повнофункціональний веб-прототип системи розумного паркування (**Full-Stack .NET 8 + SQLite + HTML/CSS/JS**), побудований за 5-рівневою модульною архітектурою з `API Gateway`, чотирма предметними доменними модулями, симуляторами зовнішнього обладнання й платіжних шлюзів та автоматизованим покриттям тестами (**74 автотести**).
 
-## Що всередині
+---
+
+## Можливості системи
+
+- **Застосунок водія (`/driver.html`):**
+  - Інтерактивна схема паркінгу за рівнями з фільтром місць із зарядкою для електромобілів (**EV · Type 2**).
+  - Короткострокове бронювання місця на **15 хвилин** зі стабільним клієнтським таймером, векторним **SVG QR-кодом** для шлагбаума та розрахунком маршруту й ETA.
+  - Автоматичне зняття прострочених броней без штрафів та захист від подвійного бронювання.
+  - Активна паркувальна сесія з живим секундоміром, розрахунком суми за розпочатими годинами, оплатою через **Apple Pay / Google Pay** (із біометричним екраном та обробкою відмов), електронним чеком і нарахуванням балів лояльності.
+- **Панель адміністратора (`/admin.html`):**
+  - Операційний дашборд майданчика в реальному часі (лічильники місць, активних броней, сесій та очікуваних оплат).
+  - Переведення місць у режим технічного обслуговування (**`Maintenance`**) та повернення в роботу.
+  - **Стенд симуляторів для демонстрації:** імітація спрацювання IoT-датчиків на місцях, перемикання аварій шлагбаума, платіжного шлюзу й поштового сервісу, сканер QR-кодів на в'їзді та прискорення системного годинника (`+1 / +5 / +16 / +30 / +90 хв`).
+  - Журнали інтеграційних подій та надісланих сповіщень.
+- **Кабінет власника (`/owner.html`):**
+  - Фінансово-операційний звіт за `7 / 30 / 90` днів із серверним кешуванням (**Cache-Aside**, TTL 30 с): виручка, оплачені сесії, невдалі транзакції, середня тривалість, поточна завантаженість, частка EV-сесій та графік доходу за днями.
+  - Керування погодинним тарифом паркінгу та експорт реєстру платежів у **CSV**.
+- **Єдиний UI/UX:** автентифікація за логіном і паролем (`PBKDF2-SHA256`), рольовий доступ (`RBAC`), закріплена бічна навігація та перемикач **світлої й темної теми** на всіх сторінках.
+
+---
+
+## Архітектура та структура репозиторію
 
 | Шлях | Призначення |
 |---|---|
-| `src/ParkingTracker` | Бізнес-логіка: сесія й сповіщення (PLTSP-9), бронь (PLTSP-7), вартість (PLTSP-8), місця й фільтр (PLTSP-5/6), SQLite-репозиторій |
-| `tests/ParkingTracker.Tests` | xUnit + Moq + SQLite `:memory:` |
-| `docs/` | Тест-кейси, середовище, журнал TDD, покриття й мутації, простежуваність |
+| `src/ParkingTracker` | Доменне ядро бізнес-логіки: стани паркомісць (`ParkingSpot`), фільтрація (`SpotFilter`), 15-хв бронювання (`BookingService`, `BookingTimer`), тарифікація в `decimal` (`ParkingFee`), таймер і сповіщення за 5 хв (`SessionTimer`, `SessionNotificationService`), базовий SQLite-репозиторій (`ParkingRepository`). |
+| `src/ParkingTracker.Api` | Веб-хост ASP.NET Core 8: `API Gateway` з рольовою авторизацією та семафором конкурентності (`RequestGate`), 4 доменні модулі (`IParkingQuery`, `IBookingAccess`, `IBillingService`, `IFacilityReport`), рівень даних `IDataAccess` (`SqliteDataAccess` + `DbSeeder`), серверні симулятори інтеграцій (`Adapters.cs`) та фоновий воркер (`BookingExpiryWorker`). |
+| `src/ParkingTracker.Api/wwwroot` | Клієнтський рівень представлення (HTML5 / CSS3 / Vanilla JS): сторінка входу (`index.html`), застосунок водія (`driver.html`), панель адміністратора (`admin.html`), кабінет власника (`owner.html`). |
+| `tests/ParkingTracker.Tests` | **61 автотест ядра** (xUnit + Moq + SQLite `:memory:`): модульні, параметризовані, Mock/Stub та інтеграційні тести (покриття рядків ядра **100%**, гілок **97.7%**). |
+| `tests/ParkingTracker.Api.Tests` | **13 наскрізних інтеграційних тестів прототипу**: перевірка авторизації, бронювання з QR, тайм-ауту 15 хв, повного циклу оплати й виїзду, відмов шлагбаума й еквайрингу, IoT-датчиків, кешу звітів власника та CSV-експорту. |
+| `docs/` | Тест-кейси, опис середовища, журнал TDD, покриття й мутаційна перевірка, таблиця простежуваності. |
 
-## Версії інструментів
+---
 
-| Інструмент | Версія |
+## Вимоги до середовища
+
+| Компонент | Версія |
 |---|---|
-| .NET SDK | 8.0 або новіший (перевірено: 11.0.100); цільова платформа `net8.0` |
-| xUnit / Moq / Microsoft.Data.Sqlite / coverlet.collector | 2.9.2 / 4.20.72 / 8.0.10 / 6.0.2 |
-| ReportGenerator (локальний інструмент) | 5.4.1 |
+| **.NET SDK / Runtime** | `.NET 8.0` або новіший (цільова платформа збірки — `net8.0`) |
+| **База даних** | Вбудована **SQLite** (`Microsoft.Data.Sqlite 8.0.10`) — не потребує встановлення окремого сервера БД |
+| **ОС** | Кросплатформна підтримка: **Windows**, **Linux**, **macOS** (перевіряється в GitHub Actions CI) |
 
-> Для запуску тестів потрібен **.NET 8 runtime** (тести збираються під `net8.0`).
+---
 
-## Запуск (одна команда)
+## Як запустити веб-прототип
 
-### Windows (PowerShell)
+Виконайте з кореня репозиторію:
+
 ```powershell
-dotnet --version
-git clone https://github.com/skuzmenk/ParkUITest.git
-cd ParkUITest
+dotnet run --project src/ParkingTracker.Api --urls http://localhost:5000
+```
+
+Після старту відкрийте у браузері **http://localhost:5000**.
+
+Під час першого запуску сервер автоматично створює локальну файлову базу даних `src/ParkingTracker.Api/App_Data/parkui.db` та заповнює її початковими даними (20 паркомісць на 2 рівнях, тариф `40 ₴/год` та 3 облікові записи). Щоб скинути стан бази до початкового — достатньо зупинити сервер і видалити папку `src/ParkingTracker.Api/App_Data`.
+
+### Демонстраційні облікові записи
+
+На сторінці входу можна скористатися кнопками швидкого заповнення або ввести дані вручну:
+
+| Роль | Логін | Пароль | Сторінка після входу |
+|---|---|---|---|
+| **Водій (`Саша`)** | `driver` | `driver123` | `/driver.html` — карта, EV-фільтр, бронь, QR, оплата, чек |
+| **Адміністратор** | `admin` | `admin123` | `/admin.html` — місця, обслуговування, стенд симуляторів, журнали |
+| **Власник паркінгу** | `owner` | `owner123` | `/owner.html` — фінансові звіти (кеш), графік доходу, тарифи, CSV |
+
+---
+
+## Запуск автотестів та звіту покриття
+
+### Запуск усіх 74 тестів (ядро + API-прототип)
+```powershell
 dotnet test ParkUITest.sln
 ```
+Очікуваний результат:
+- `ParkingTracker.Tests`: **Passed: 61, Failed: 0**
+- `ParkingTracker.Api.Tests`: **Passed: 13, Failed: 0**
 
-### Linux / macOS (bash, zsh)
-```bash
-dotnet --version
-git clone https://github.com/skuzmenk/ParkUITest.git
-cd ParkUITest
-dotnet test ParkUITest.sln
-```
-
-Очікуваний результат: `Passed! - Failed: 0, Passed: 61`.
-
-## Один тест за назвою
-```
-dotnet test ParkUITest.sln --filter "FullyQualifiedName~ReleaseExpired_AfterFifteenMinutes_FreesSpotAndRemovesBooking"
-```
-
-## Покриття та HTML-звіт (однаково на всіх ОС)
-```
+### Генерація HTML-звіту покриття коду
+```powershell
 dotnet tool restore
 dotnet test ParkUITest.sln --collect:"XPlat Code Coverage" --results-directory TestResults
 dotnet reportgenerator "-reports:TestResults/*/coverage.cobertura.xml" "-targetdir:coveragereport" "-reporttypes:Html;TextSummary"
 ```
-Відкрити `coveragereport/index.html`. Поточне покриття: рядки 100%, гілки 97.7%.
+Звіт відкривається у файлі `coveragereport/index.html`.
 
-## Переносимість
+---
 
-- Час і дата передаються параметрами (`DateTime now`), `DateTime.Now` у коді немає; усі моменти часу — UTC.
-- Дати в БД — рядки фіксованого формату з `CultureInfo.InvariantCulture`; числа в тестах розбираються з `InvariantCulture`.
-- Гроші — лише `decimal`.
-- Шляхів до файлів у коді й тестах немає; БД для тестів — `Data Source=:memory:`.
-- Файли в UTF-8; `.gitattributes` містить `* text=auto`.
-- CI (`.github/workflows/tests.yml`) запускає тести на Ubuntu, Windows і macOS.
-
-## Типові проблеми
+## Типові проблеми при локальному запуску
 
 | Проблема | Рішення |
 |---|---|
-| `could not load ... Application Control policy has blocked this file` (Windows) | Політика Smart App Control/WDAC блокує непідписані збірки: додайте виняток для каталогу проєкту або запустіть у контейнері/на іншій машині |
-| Кирилиця в консолі як `???` | Windows: `chcp 65001`; Linux/macOS: `export LANG=en_US.UTF-8` |
-| `You must install or update .NET` | Встановіть .NET 8 runtime |
-
-## Запуск прототипу (Етап 1: API)
-
-```powershell
-dotnet run --project src/ParkingTracker.Api --urls http://localhost:5000
-```n
-БД SQLite створюється в `src/ParkingTracker.Api/App_Data/parkui.db` із початковими даними. Демо-акаунти: `driver/driver123`, `admin/admin123`, `owner/owner123`. Тести: `dotnet test`.
-
+| `Application Control policy has blocked this file` (Windows) | Політика Smart App Control / WDAC блокує локально зібрані `.dll` — додайте виняток для теки проєкту або вимкніть блокування для dev-каталогу. |
+| Кирилиця в консолі відображається як `???` | У Windows PowerShell виконайте `chcp 65001`; у Linux/macOS — `export LANG=en_US.UTF-8`. |
+| `You must install or update .NET to run this application` | Встановіть **.NET 8.0 ASP.NET Core Runtime** (або .NET 8 SDK). |
