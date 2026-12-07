@@ -69,3 +69,11 @@ dotnet reportgenerator "-reports:TestResults/*/coverage.cobertura.xml" "-targetd
 | `could not load ... Application Control policy has blocked this file` (Windows) | Політика Smart App Control/WDAC блокує непідписані збірки: додайте виняток для каталогу проєкту або запустіть у контейнері/на іншій машині |
 | Кирилиця в консолі як `???` | Windows: `chcp 65001`; Linux/macOS: `export LANG=en_US.UTF-8` |
 | `You must install or update .NET` | Встановіть .NET 8 runtime |
+
+## Запуск прототипу (Етап 1: API)
+
+```powershell
+dotnet run --project src/ParkingTracker.Api --urls http://localhost:5000
+```n
+БД SQLite створюється в `src/ParkingTracker.Api/App_Data/parkui.db` із початковими даними. Демо-акаунти: `driver/driver123`, `admin/admin123`, `owner/owner123`. Тести: `dotnet test`.
+
